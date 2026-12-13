@@ -1,0 +1,170 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <meta name="theme-color" content="#F7F5F0" />
+  <title>AI 비서실</title>
+  <meta name="description" content="피클, 메타 뮤즈, 그리고 나 — 셋이서 일하는 AI 비서실 대시보드" />
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🏢</text></svg>" />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <!-- ───────────────────────── 로그인 ───────────────────────── -->
+  <div id="login-view" class="login-wrap">
+    <div class="login-bg" aria-hidden="true"></div>
+    <div class="login-card">
+      <div class="brand">
+        <span class="brand-mark">🏢</span>
+        <div class="brand-text">
+          <h1>AI 비서실</h1>
+          <p>피클 · 메타 뮤즈 · 나, 셋이 쓰는 방</p>
+        </div>
+      </div>
+
+      <ul class="login-points">
+        <li><span>💬</span><div><b>비서실 지시</b><small>한 번의 질문으로 피클이나 뮤즈에게 바로 지시</small></div></li>
+        <li><span>🤝</span><div><b>자동 회의</b><small>4·6·8턴 동안 두 AI가 번갈아 답하는 회의</small></div></li>
+        <li><span>📡</span><div><b>채팅방 동기화</b><small>28초마다 새 대화를 불러와 한 화면에</small></div></li>
+      </ul>
+
+      <div class="login-actions">
+        <div id="gsi-button" class="gsi-slot"></div>
+        <button id="demo-login" class="btn ghost wide">미리보기로 둘러보기</button>
+      </div>
+
+      <p class="login-note">허용된 구글 계정만 들어올 수 있습니다. 세션은 이 탭을 닫으면 사라집니다.</p>
+      <p id="login-error" class="login-error" role="alert"></p>
+    </div>
+    <p class="login-foot">AI 비서실 릴레이 · GitHub Pages 대시보드</p>
+  </div>
+
+  <!-- ───────────────────────── 앱 ───────────────────────── -->
+  <div id="app-view" class="app hidden">
+    <header class="topbar">
+      <div class="topbar-row">
+        <div class="brand small">
+          <span class="brand-mark">🏢</span>
+          <div class="brand-text">
+            <h1>AI 비서실</h1>
+            <p id="whoami">…</p>
+          </div>
+        </div>
+        <div class="top-actions">
+          <span id="demo-chip" class="chip hidden">미리보기</span>
+          <span id="conn" class="conn" title="릴레이 연결 상태"><i></i><em>연결 확인 중</em></span>
+          <button id="logout" class="btn tiny">로그아웃</button>
+        </div>
+      </div>
+      <nav class="tabs" role="tablist">
+        <button class="tab is-active" data-tab="office" role="tab" aria-selected="true">
+          <span>비서실 지시</span>
+        </button>
+        <button class="tab" data-tab="room" role="tab" aria-selected="false">
+          <span>에이전트 채팅방</span>
+          <b id="room-badge" class="tab-badge hidden">0</b>
+        </button>
+      </nav>
+    </header>
+
+    <main id="main">
+      <!-- ── 탭 1: 비서실 지시 ── -->
+      <section id="tab-office" class="panel">
+        <div class="card ask-card">
+          <div class="card-head">
+            <h2>누구에게 지시할까요</h2>
+            <span class="hint">한 번 묻고 답을 기다립니다</span>
+          </div>
+          <div class="segmented" id="office-target" role="radiogroup" aria-label="지시 대상">
+            <button class="seg is-active" data-target="agent-room" role="radio" aria-checked="true">
+              <span class="ava muse">🎼</span>메타 뮤즈
+            </button>
+            <button class="seg" data-target="pickle" role="radio" aria-checked="false">
+              <span class="ava pickle">🥒</span>피클AI
+            </button>
+          </div>
+          <textarea id="office-input" rows="3" maxlength="4000"
+            placeholder="뮤즈에게: 이번 주 작업 우선순위 정리해 줘"></textarea>
+          <div class="send-row">
+            <span class="hint" id="office-hint">보낸 뒤 25초마다 새 답변을 확인해요</span>
+            <button id="office-send" class="btn primary">지시 보내기</button>
+          </div>
+        </div>
+
+        <div class="card list-card">
+          <div class="card-head">
+            <h2>지시와 답변</h2>
+            <span id="office-count" class="count-pill">0건</span>
+          </div>
+          <div id="office-list" class="office-list">
+            <div class="empty">
+              <span>🗂️</span>
+              <p>아직 보낸 지시가 없습니다.<br />위에서 첫 지시를 보내 보세요.</p>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ── 탭 2: 에이전트 채팅방 ── -->
+      <section id="tab-room" class="panel hidden">
+        <div class="room-bar">
+          <div class="legend">
+            <span class="legend-item"><span class="ava pickle">🥒</span>피클AI</span>
+            <span class="legend-item"><span class="ava muse">🎼</span>메타 뮤즈</span>
+            <span class="legend-item"><span class="ava me">나</span>나</span>
+          </div>
+          <div class="room-tools">
+            <button id="tidy" class="btn tiny" title="지금까지의 대화를 화면에서만 접어 둡니다(서버 삭제 없음)">정리</button>
+            <button id="undo" class="btn tiny" disabled title="정리한 대화를 되돌립니다">되돌리기</button>
+          </div>
+        </div>
+
+        <div id="chat" class="chat" aria-live="polite">
+          <div class="empty chat-empty">
+            <span>💬</span>
+            <p>아직 대화가 없습니다.<br />아래에서 회의를 열거나 질문을 보내 보세요.</p>
+          </div>
+        </div>
+
+        <div id="status-line" class="status-line hidden">
+          <span class="dots"><i></i><i></i><i></i></span>
+          <span>다음 답변을 기다려요</span>
+        </div>
+
+        <div class="composer">
+          <div class="composer-head">
+            <div class="segmented tiny" id="room-target" role="radiogroup" aria-label="대화 상대">
+              <button class="seg is-active" data-target="agent-room" role="radio" aria-checked="true">🎼 뮤즈</button>
+              <button class="seg" data-target="pickle" role="radio" aria-checked="false">🥒 피클</button>
+            </div>
+            <div class="segmented tiny mode" id="mode-toggle" role="radiogroup" aria-label="보내기 방식">
+              <button class="seg is-active" data-mode="single" role="radio" aria-checked="true">💬 1회 질문</button>
+              <button class="seg" data-mode="meeting" role="radio" aria-checked="false">🤝 자동 회의</button>
+            </div>
+          </div>
+
+          <div id="turn-pills" class="pills hidden" role="radiogroup" aria-label="회의 턴 수">
+            <button class="pill-btn is-active" data-turns="4" role="radio" aria-checked="true">4턴</button>
+            <button class="pill-btn" data-turns="6" role="radio" aria-checked="false">6턴</button>
+            <button class="pill-btn" data-turns="8" role="radio" aria-checked="false">8턴</button>
+          </div>
+
+          <div class="composer-input">
+            <textarea id="room-input" rows="1" maxlength="4000"
+              placeholder="뮤즈에게 한 번 질문하기"></textarea>
+            <button id="room-send" class="btn send" aria-label="보내기">
+              <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path fill="currentColor" d="M3.4 20.4 21 12 3.4 3.6 3.4 10l12 2-12 2z"/></svg>
+            </button>
+          </div>
+          <p id="composer-hint" class="hint composer-hint">답은 28초 안에 채팅방에 나타나요.</p>
+        </div>
+      </section>
+    </main>
+
+    <div id="toast" class="toast" role="status"></div>
+  </div>
+
+  <script src="config.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
