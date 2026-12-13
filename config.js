@@ -10,8 +10,8 @@
    실제 사용 시 값을 채우면 미리보기는 자동으로 꺼집니다.
    ───────────────────────────────────────────────────────────── */
 window.AI_OFFICE_CONFIG = {
-  GOOGLE_CLIENT_ID: "",
-  RELAY_BASE_URL: "",
+  GOOGLE_CLIENT_ID: "503645091392-3fsho7o7iikpbk7bp6adofvc9v4ao0h1.apps.googleusercontent.com",
+  RELAY_BASE_URL: "https://ai-office-relay-6g14.onrender.com",
 
   /* 선택 */
   DEMO_MODE: false,       // true로 두면 강제로 미리보기 모드
