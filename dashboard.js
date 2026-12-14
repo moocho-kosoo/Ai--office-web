@@ -41,6 +41,11 @@
       .replace(/'/g, '&#39;');
   }
 
+  function safeHttpUrl(url) {
+    const u = String(url || '').trim();
+    return /^https?:\/\//i.test(u) ? u : '';
+  }
+
   function pad2(n) {
     return String(n).padStart(2, '0');
   }
@@ -604,7 +609,7 @@
       ? `<ul class="approval-list">${items.map((g) => `<li>
           <div class="ap-top">${badge('approval')}${ownerChip(g.owner)}<span class="ap-time">${esc(kstDateTime(g.at))}</span></div>
           <p class="ap-title">${esc(g.title)}</p>
-          ${g.url ? `<a class="ap-link" href="${esc(g.url)}" target="_blank" rel="noopener">확인 링크</a>` : ''}
+          ${safeHttpUrl(g.url) ? `<a class="ap-link" href="${esc(safeHttpUrl(g.url))}" target="_blank" rel="noopener noreferrer">확인 링크</a>` : ''}
         </li>`).join('')}</ul>`
       : '<div class="dash-empty"><span>✅</span><p>승인을 기다리는 항목이 없습니다.</p></div>';
 
@@ -663,7 +668,7 @@
       <div class="cc-meta">
         ${g.at ? `<span>${esc(kstDateTime(g.at))}</span>` : ''}
         ${g.seq ? `<span>seq ${esc(g.seq)}</span>` : ''}
-        ${g.url ? `<a href="${esc(g.url)}" target="_blank" rel="noopener">링크</a>` : ''}
+        ${safeHttpUrl(g.url) ? `<a href="${esc(safeHttpUrl(g.url))}" target="_blank" rel="noopener noreferrer">링크</a>` : ''}
       </div>
       ${hist}
     </article>`;
@@ -735,7 +740,7 @@
       <span class="s-status" data-label="상태"><i class="badge ${esc(statusKeyOfLabel(r.status))}">${esc(r.status || '-')}</i></span>
       <span class="s-org" data-label="기관">${esc(r.organizer || '-')}</span>
       <span class="s-title" data-label="이벤트">${esc(r.title || '-')}${
-        r.url ? `<a class="s-link" href="${esc(r.url)}" target="_blank" rel="noopener">링크</a>` : ''
+        safeHttpUrl(r.url) ? `<a class="s-link" href="${esc(safeHttpUrl(r.url))}" target="_blank" rel="noopener noreferrer">링크</a>` : ''
       }</span>
       <span class="s-dead" data-label="마감">${esc(r.deadline ? r.deadline.slice(5).replace('-', '/') : '-')}</span>
       <span class="s-reason" data-label="사유">${esc(r.reason || '-')}</span>
