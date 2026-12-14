@@ -83,7 +83,8 @@
       month: 'numeric',
       day: 'numeric',
       hour: '2-digit',
-      minute: '2-digit'
+      minute: '2-digit',
+      hour12: false
     }).format(d) + ' KST';
   }
 
@@ -94,7 +95,8 @@
     return new Intl.DateTimeFormat('ko-KR', {
       timeZone: 'Asia/Seoul',
       hour: '2-digit',
-      minute: '2-digit'
+      minute: '2-digit',
+      hour12: false
     }).format(d);
   }
 
@@ -454,17 +456,17 @@
   }
 
   function mergeSearchRows(seedRows, feedRows) {
-    const seen = new Set();
-    const out = [];
-    seedRows.forEach((r) => {
-      const k = titleKey(r.title);
-      if (k) seen.add(k);
-      out.push(r);
+    const seedKeys = seedRows.map((r) => titleKey(r.title)).filter(Boolean);
+    const minPrefix = 8;
+    const sameEvent = (k) => seedKeys.some((s) => {
+      if (s === k) return true;
+      return (k.length >= minPrefix && s.indexOf(k) === 0) || (s.length >= minPrefix && k.indexOf(s) === 0);
     });
+    const out = [];
+    seedRows.forEach((r) => out.push(r));
     feedRows.forEach((r) => {
       const k = titleKey(r.title);
-      if (k && seen.has(k)) return;
-      if (k) seen.add(k);
+      if (k && sameEvent(k)) return; // 시드에 같은 건이 있으면 릴레이 행은 접는다
       out.push(r);
     });
     return out.sort((a, b) => {
