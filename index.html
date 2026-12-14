@@ -57,7 +57,10 @@
         </div>
       </div>
       <nav class="tabs" role="tablist">
-        <button class="tab is-active" data-tab="office" role="tab" aria-selected="true">
+        <button class="tab is-active" data-tab="dash" role="tab" aria-selected="true">
+          <span>통합 현황</span>
+        </button>
+        <button class="tab" data-tab="office" role="tab" aria-selected="false">
           <span>비서실 지시</span>
         </button>
         <button class="tab" data-tab="room" role="tab" aria-selected="false">
@@ -68,6 +71,15 @@
     </header>
 
     <main id="main">
+      <!-- ── 탭 0: 통합 현황 (읽기 전용) ── -->
+      <section id="tab-dash" class="panel" aria-label="통합 현황">
+        <div id="dash-body" class="dash-body">
+          <div class="dash-hero card">
+            <p class="dash-sync">통합 현황을 불러오는 중…</p>
+          </div>
+        </div>
+      </section>
+
       <!-- ── 탭 1: 비서실 지시 ── -->
       <section id="tab-office" class="panel">
         <div class="card ask-card">
@@ -165,6 +177,7 @@
   </div>
 
   <script src="config.js"></script>
+  <script src="dashboard.js"></script>
   <script src="app.js"></script>
 </body>
 </html>

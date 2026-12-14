@@ -30,7 +30,7 @@
     demo: DEMO,
     token: null,
     email: '',
-    tab: 'office',
+    tab: 'dash',
     officeTarget: read(SK.officeTarget, 'agent-room'),
     roomTarget: read(SK.roomTarget, 'agent-room'),
     mode: read(SK.mode, 'single'),
@@ -43,7 +43,17 @@
     seen: 0,
     busy: false,
     ready: false,
-    lastErrorAt: 0
+    lastErrorAt: 0,
+    dash: {
+      seed: null,
+      seedError: '',
+      model: null,
+      okAt: null,
+      err: '',
+      errAt: null,
+      loading: false,
+      ui: { status: 'all', owner: 'all', query: '' }
+    }
   };
 
   /* ────────────────────────── 공통 유틸 ────────────────────────── */
@@ -400,6 +410,10 @@
     state.acked = new Set();
     state.hidden = new Set();
     state.hiddenStack = [];
+    state.dash.model = null;
+    state.dash.okAt = null;
+    state.dash.err = '';
+    state.dash.errAt = null;
     showLogin(message || '');
   }
 
@@ -501,6 +515,7 @@
   async function boot() {
     wireEvents();
     restoreControls();
+    loadDashSeed();
     if (state.demo) {
       const saved = read(SK.session, '');
       if (saved === 'demo') { state.demo = true; state.token = 'demo'; showApp('preview@local'); }
@@ -522,16 +537,20 @@
 
   /* ────────────────────────── 화면 계정/탭 ────────────────────────── */
   function applyTab(tab, opts) {
-    state.tab = tab === 'room' ? 'room' : 'office';
+    state.tab = tab === 'room' ? 'room' : tab === 'dash' ? 'dash' : 'office';
     save(SK.tab, state.tab);
     $$('.tab').forEach((btn) => {
       const on = btn.dataset.tab === state.tab;
       btn.classList.toggle('is-active', on);
       btn.setAttribute('aria-selected', on ? 'true' : 'false');
     });
+    $('#tab-dash').classList.toggle('hidden', state.tab !== 'dash');
     $('#tab-office').classList.toggle('hidden', state.tab !== 'office');
     $('#tab-room').classList.toggle('hidden', state.tab !== 'room');
-    if (state.tab === 'room') {
+    if (state.tab === 'dash') {
+      renderDash();
+      loadFeed({ silent: true });
+    } else if (state.tab === 'room') {
       renderChat({ forceScroll: !(opts && opts.silent) });
       loadFeed();
     } else {
@@ -652,15 +671,88 @@
   /* ────────────────────────── 탭2: 채팅방 ────────────────────────── */
   async function loadFeed(opts) {
     if (!state.ready) return;
+    state.dash.loading = true;
     try {
-      const data = await api.feed({ status: 'all', limit: 100 });
+      const data = await api.feed({ status: 'all', limit: 200 });
       state.feed = data.items || [];
+      state.dash.okAt = new Date().toISOString();
+      state.dash.err = '';
+      state.dash.errAt = null;
       renderChat({ forceScroll: opts && opts.forceScroll });
       updateRoomBadge();
       updateStatusLine();
+      if (state.tab === 'dash') renderDash();
     } catch (err) {
+      state.dash.err = (err && err.message) || '릴레이 피드를 불러오지 못했어요.';
+      state.dash.errAt = new Date().toISOString();
+      if (state.tab === 'dash') renderDash();
       if (!(opts && opts.silent)) toast(err.message || '채팅방을 동기화하지 못했어요.');
+    } finally {
+      state.dash.loading = false;
     }
+  }
+
+  /* ────────────────────────── 통합 현황(읽기 전용) ────────────────────────── */
+  function renderDash() {
+    const box = $('#dash-body');
+    if (!box || !window.AIOfficeDashboard) return;
+    const seed = state.dash.seed || { meta: null, entries: [] };
+    const model = window.AIOfficeDashboard.buildModel({
+      items: state.feed,
+      seed,
+      now: new Date(),
+      status: {
+        okAt: state.dash.okAt,
+        err: state.dash.err,
+        errAt: state.dash.errAt,
+        loading: state.dash.loading
+      },
+      seedError: state.dash.seedError
+    });
+    state.dash.model = model;
+    box.innerHTML = window.AIOfficeDashboard.renderDashboardHTML(model, state.dash.ui);
+  }
+
+  function onDashClick(event) {
+    const target = event.target;
+    if (!target || !target.closest) return;
+    const statusBtn = target.closest('[data-dash-status]');
+    if (statusBtn) {
+      state.dash.ui.status = statusBtn.dataset.dashStatus;
+      renderDash();
+      return;
+    }
+    const ownerBtn = target.closest('[data-dash-owner]');
+    if (ownerBtn) {
+      state.dash.ui.owner = ownerBtn.dataset.dashOwner;
+      renderDash();
+      return;
+    }
+    if (target.closest('[data-goto-room]')) applyTab('room');
+  }
+
+  function onDashInput(event) {
+    const target = event.target;
+    if (!target || target.id !== 'dash-search') return;
+    state.dash.ui.query = target.value;
+    const model = state.dash.model;
+    if (!model) return;
+    const results = $('#dash-search-results');
+    if (results) results.innerHTML = window.AIOfficeDashboard.renderSearchResults(model, state.dash.ui);
+    const count = $('#dash-search-count');
+    if (count) count.textContent = window.AIOfficeDashboard.searchCountLabel(model, state.dash.ui);
+  }
+
+  function loadDashSeed() {
+    if (!window.AIOfficeDashboard) return;
+    window.AIOfficeDashboard.loadSeed().then((data) => {
+      state.dash.seed = data;
+      state.dash.seedError = '';
+      if (state.tab === 'dash') renderDash();
+    }).catch((err) => {
+      state.dash.seedError = (err && err.message) || '시드 파일을 읽지 못했어요.';
+      if (state.tab === 'dash') renderDash();
+    });
   }
 
   function groupFeed(items) {
@@ -841,7 +933,7 @@
     setRoomTarget(state.roomTarget);
     setMode(state.mode);
     setTurns(state.turns);
-    applyTab(read(SK.tab, 'office'), { silent: true });
+    applyTab(read(SK.tab, 'dash'), { silent: true });
     const demoBtn = $('#demo-login');
     if (demoBtn) demoBtn.classList.toggle('hidden', !state.demo);
   }
@@ -914,8 +1006,8 @@
       loadOffice({ silent: true });
     }, OFFICE_POLL_MS));
     pollTimers.push(setInterval(() => {
-      if (document.hidden || state.tab !== 'room') return;
-      loadFeed({ silent: true });
+      if (document.hidden) return;
+      if (state.tab === 'room' || state.tab === 'dash') loadFeed({ silent: true });
     }, ROOM_POLL_MS));
     document.addEventListener('visibilitychange', onVisible);
   }
@@ -929,7 +1021,6 @@
     if (state.tab === 'office') loadOffice({ silent: true });
     else loadFeed({ silent: true });
   }
-
   function refreshAll() {
     loadOffice({ silent: true });
     loadFeed({ silent: true });
@@ -939,6 +1030,11 @@
   function wireEvents() {
     $$('.tab').forEach((btn) => btn.addEventListener('click', () => applyTab(btn.dataset.tab)));
 
+    const dash = $('#dash-body');
+    if (dash) {
+      dash.addEventListener('click', onDashClick);
+      dash.addEventListener('input', onDashInput);
+    }
     $('#logout').addEventListener('click', () => {
       stopPolling();
       signOut('');
